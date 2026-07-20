@@ -8,17 +8,27 @@ import numpy as np
 import statsmodels.api as sm
 import patsy
 import json
+import argparse
 from pathlib import Path
 
 # --------------------
 # 1) Load spreadsheet
 # --------------------
-fname = "Size_Performance_Small_Cap_Growth-1.xls"  # change to .xlsx if you converted
-p = Path(fname)
+parser = argparse.ArgumentParser(description="Small-cap growth mutual-fund regression")
+parser.add_argument(
+    "--input",
+    type=Path,
+    default=Path("Size_Performance_Small_Cap_Growth-1.xls"),
+    help="Bundled workbook or normalized CSV created by scripts/prepare_wrds_panel.py",
+)
+args = parser.parse_args()
+p = args.input
 if not p.exists():
     raise FileNotFoundError(f"Cannot find file: {p.resolve()}")
 
-if p.suffix.lower() == ".xls":
+if p.suffix.lower() == ".csv":
+    df = pd.read_csv(p)
+elif p.suffix.lower() == ".xls":
     try:
         import xlrd
     except ImportError as e:

@@ -31,14 +31,36 @@ python regression.py
 
 ## Real-data upgrade assessment
 
-**Status: high feasibility if the WRDS subscription includes the CRSP Survivor-Bias-Free US Mutual Fund Database.**
+**Status: adapter and normalized panel contract are ready; entitlement and live schema remain to be confirmed.**
 
-- Replace the undocumented workbook with point-in-time fund returns, total net assets, expenses, turnover, inception/age, objective codes, and dead-fund records from the mutual-fund database.
+- `wrds_mutual_funds.py` now defines a bounded monthly-return/fund-summary/header query and builds the existing regression columns while retaining funds that disappear before the as-of date.
 - Confirm the exact WRDS entitlement first: CRSP stock and Compustat access alone do not reproduce a mutual-fund panel.
 - Expand from one cross-section to a dated panel, retain disappeared funds, define share-class aggregation, lag all characteristics, and add market/factor controls.
 - Use clustered or Fama-MacBeth-style inference, a frozen specification, robustness by subperiod and objective, and a clearly separated holdout if the analysis is used predictively.
 
-News and options data are not needed for the core question. The current script has no WRDS loader, so this is a documented next research phase rather than a completed real-data result.
+News and options data are not needed for the core question. The live result remains pending confirmation of the exact CRSP mutual-fund library and column schema.
+
+### Credentialed setup
+
+```bash
+pip install -r requirements-live.txt
+python scripts/check_wrds_access.py
+```
+
+At the PC, the first live command is metadata-only:
+
+```bash
+python scripts/check_wrds_access.py --live
+```
+
+If a candidate mutual-fund profile is complete, create the ignored local panel and run the regression:
+
+```bash
+python scripts/prepare_wrds_panel.py --profile quarterly --start 2018-01-01 --end 2024-12-31 --as-of 2024-12-31
+python regression.py --input data/private/wrds_small_cap_growth.csv
+```
+
+Do not publish or commit WRDS fund-level rows.
 
 ## Limitations
 
