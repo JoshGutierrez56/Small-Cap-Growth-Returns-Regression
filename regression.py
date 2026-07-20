@@ -7,6 +7,7 @@ import pandas as pd
 import numpy as np
 import statsmodels.api as sm
 import patsy
+import json
 from pathlib import Path
 
 # --------------------
@@ -74,7 +75,7 @@ def compute_vif(Xnum: pd.DataFrame) -> pd.DataFrame:
         X_ = sm.add_constant(X_, has_constant="add")
     rows = []
     for col in X_.columns:
-        if col == "const":
+        if col in {"const", "Intercept"}:
             continue
         y_i = X_[col]
         X_i = X_.drop(columns=[col])
@@ -120,10 +121,29 @@ try:
                              model_names=["No FE", "FE"],
                              info_dict={"N": lambda x: f"{int(x.nobs)}",
                                         "R2": lambda x: f"{x.rsquared:.3f}"})
-    with open("regression_summary.txt", "w") as fh:
+    output_dir = Path("results")
+    output_dir.mkdir(exist_ok=True)
+    with (output_dir / "regression_summary.txt").open("w", encoding="utf-8") as fh:
         fh.write(str(comp))
-    vif_table.to_csv("vif_table.csv", index=False)
-    top10_infl.to_csv("top10_cooksd.csv", index=False)
-    print("\nSaved: regression_summary.txt, vif_table.csv, top10_cooksd.csv")
+    vif_table.to_csv(output_dir / "vif_table.csv", index=False)
+    top10_infl.to_csv(output_dir / "top10_cooksd.csv", index=False)
+    coefficient_table = pd.DataFrame({
+        "coefficient": res_base.params,
+        "robust_se": res_base.bse,
+        "z_stat": res_base.tvalues,
+        "p_value": res_base.pvalues,
+    })
+    coefficient_table.to_csv(output_dir / "coefficients.csv")
+    headline = {
+        "data_boundary": "historical spreadsheet supplied with this repository; provenance date not documented",
+        "n_observations": int(res_base.nobs),
+        "r_squared": round(float(res_base.rsquared), 6),
+        "adjusted_r_squared": round(float(res_base.rsquared_adj), 6),
+        "logtna_coefficient": round(float(res_base.params["logtna"]), 6),
+        "logtna_p_value": round(float(res_base.pvalues["logtna"]), 8),
+        "fixed_effects_applied": formula_fe != formula_base,
+    }
+    (output_dir / "summary.json").write_text(json.dumps(headline, indent=2), encoding="utf-8")
+    print("\nSaved result bundle under results/")
 except Exception as e:
     print("\n(Export skipped)", e) 
