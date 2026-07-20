@@ -1,0 +1,9 @@
+{
+  "data_boundary": "historical spreadsheet supplied with this repository; provenance date not documented",
+  "n_observations": 55,
+  "r_squared": 0.342736,
+  "adjusted_r_squared": 0.260578,
+  "logtna_coefficient": 0.049543,
+  "logtna_p_value": 0.00010967,
+  "fixed_effects_applied": false
+}
